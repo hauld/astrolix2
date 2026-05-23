@@ -12,6 +12,7 @@
 !pyproject.toml
 !README.md
 !LICENSE
+!learning_graph.html
 !.gitignore
 
 # Still ignore Python cache/build artifacts

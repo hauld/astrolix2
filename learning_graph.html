@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evidence-Gated PDCA Agents - Learning Graph</title>
+  <style>
+    :root {
+      --ink: #172026;
+      --muted: #5d6973;
+      --line: #d7dde2;
+      --page: #f7f8f5;
+      --panel: #ffffff;
+      --green: #2f7d63;
+      --teal: #126f7a;
+      --blue: #2f5d9a;
+      --red: #b04a3f;
+      --gold: #a87321;
+      --violet: #6c5a93;
+      --shadow: 0 18px 45px rgba(23, 32, 38, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(247, 248, 245, 0.96)),
+        radial-gradient(circle at 12% 8%, rgba(47, 125, 99, 0.12), transparent 34%),
+        radial-gradient(circle at 90% 18%, rgba(176, 74, 63, 0.10), transparent 30%),
+        var(--page);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      padding: 28px clamp(18px, 4vw, 56px) 18px;
+      border-bottom: 1px solid rgba(23, 32, 38, 0.08);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topline {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 4.75rem);
+      line-height: 0.96;
+      letter-spacing: 0;
+      max-width: 980px;
+    }
+
+    .subtitle {
+      margin: 14px 0 0;
+      color: var(--muted);
+      max-width: 760px;
+      font-size: 1rem;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .mode-tabs button {
+      border: 0;
+      border-radius: 6px;
+      color: var(--muted);
+      background: transparent;
+      min-height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mode-tabs button[aria-pressed="true"] {
+      color: #fff;
+      background: var(--ink);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px clamp(18px, 4vw, 56px) 56px;
+    }
+
+    .overview {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(330px, 0.75fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .graph-stage {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-height: 840px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .graph-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfb;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+      background: var(--ink);
+    }
+
+    .dot.problem { background: var(--red); }
+    .dot.loop { background: var(--green); }
+    .dot.benchmark { background: var(--blue); }
+    .dot.result { background: var(--gold); }
+    .dot.lesson { background: var(--violet); }
+
+    .search {
+      min-width: 170px;
+      width: 230px;
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 11px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .graph-wrap {
+      position: relative;
+      min-height: 730px;
+      padding: 18px 22px 26px;
+    }
+
+    .map-intro {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 14px 16px 0;
+    }
+
+    .lane {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fbfcfb;
+    }
+
+    .lane b {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .lane span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.28;
+    }
+
+    .thesis-strip {
+      margin: 14px 16px 0;
+      border: 1px solid rgba(18, 111, 122, 0.24);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #214149;
+      background: #eef8f6;
+      font-size: 0.94rem;
+    }
+
+    .thesis-strip b {
+      color: var(--ink);
+    }
+
+    svg.links {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .link {
+      fill: none;
+      stroke: #aab5bd;
+      stroke-width: 2;
+      stroke-linecap: round;
+      opacity: 0.45;
+    }
+
+    .link.active {
+      stroke: var(--teal);
+      stroke-width: 3;
+      opacity: 1;
+    }
+
+    .node {
+      position: absolute;
+      width: clamp(168px, 19.5%, 230px);
+      min-height: 124px;
+      border: 1px solid var(--line);
+      border-left: 6px solid var(--ink);
+      border-radius: 8px;
+      padding: 12px 12px 10px;
+      text-align: left;
+      color: var(--ink);
+      background: #fff;
+      box-shadow: 0 10px 22px rgba(23, 32, 38, 0.08);
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, opacity 160ms ease;
+      z-index: 1;
+    }
+
+    .node:hover,
+    .node:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(23, 32, 38, 0.12);
+      outline: none;
+    }
+
+    .node.active {
+      border-color: var(--teal);
+      box-shadow: 0 18px 34px rgba(18, 111, 122, 0.20);
+    }
+
+    .node.dim {
+      opacity: 1;
+      box-shadow: 0 7px 18px rgba(23, 32, 38, 0.06);
+    }
+
+    .node[data-kind="problem"] { border-left-color: var(--red); }
+    .node[data-kind="loop"] { border-left-color: var(--green); }
+    .node[data-kind="benchmark"] { border-left-color: var(--blue); }
+    .node[data-kind="result"] { border-left-color: var(--gold); }
+    .node[data-kind="lesson"] { border-left-color: var(--violet); }
+
+    .node small {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.68rem;
+    }
+
+    .node strong {
+      display: block;
+      line-height: 1.12;
+      font-size: 1.02rem;
+    }
+
+    .node p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.36;
+    }
+
+    .side {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .detail {
+      padding: 22px;
+      min-height: 338px;
+    }
+
+    .eyebrow {
+      color: var(--teal);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .detail h2,
+    .metrics h2,
+    .path h2 {
+      margin: 6px 0 10px;
+      font-size: 1.35rem;
+      letter-spacing: 0;
+    }
+
+    .detail p {
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .detail ul {
+      padding-left: 19px;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .detail li + li {
+      margin-top: 7px;
+    }
+
+    .path {
+      padding: 18px;
+    }
+
+    .step-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfb;
+    }
+
+    .step b {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.82rem;
+    }
+
+    .step span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .metrics {
+      padding: 18px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfcfb;
+    }
+
+    .metric .num {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .metric .label {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .results {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .chart {
+      padding: 20px;
+      min-height: 340px;
+    }
+
+    .chart h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+    }
+
+    .chart p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .bars {
+      display: grid;
+      gap: 13px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 128px 1fr 58px;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+
+    .track {
+      height: 12px;
+      border-radius: 999px;
+      background: #e8ecef;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: var(--value);
+      background: var(--color);
+      border-radius: inherit;
+    }
+
+    .radar-box {
+      display: grid;
+      grid-template-columns: minmax(220px, 320px) 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .radar svg {
+      width: 100%;
+      max-width: 310px;
+      aspect-ratio: 1;
+    }
+
+    .callouts {
+      display: grid;
+      gap: 10px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--teal);
+      padding: 9px 10px;
+      background: #fbfcfb;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .callout b {
+      color: var(--ink);
+    }
+
+    footer {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 56px) 30px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 1100px) {
+      .overview,
+      .results {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .detail {
+        grid-column: 1 / -1;
+      }
+
+      .node {
+        width: 185px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header {
+        position: static;
+      }
+
+      .topline,
+      .graph-toolbar,
+      .radar-box {
+        display: block;
+      }
+
+      .mode-tabs {
+        margin-top: 18px;
+        overflow-x: auto;
+      }
+
+      .search {
+        width: 100%;
+        margin-top: 12px;
+      }
+
+      .graph-stage {
+        min-height: auto;
+      }
+
+      .graph-wrap {
+        min-height: auto;
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .map-intro {
+        grid-template-columns: 1fr;
+      }
+
+      svg.links {
+        display: none;
+      }
+
+      .node {
+        position: static;
+        width: 100%;
+      }
+
+      .side,
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="topline">
+        <div>
+          <h1>Evidence-Gated PDCA Agents</h1>
+          <p class="subtitle">A learning graph for the research architecture, benchmark scaffold, pilot results, and design lessons behind artifact-producing agents that verify their work before claiming completion.</p>
+        </div>
+        <nav class="mode-tabs" aria-label="Graph view">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="loop" aria-pressed="false">Architecture</button>
+          <button type="button" data-filter="benchmark" aria-pressed="false">Benchmark</button>
+          <button type="button" data-filter="result" aria-pressed="false">Results</button>
+          <button type="button" data-filter="lesson" aria-pressed="false">Lessons</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="overview" aria-label="Interactive learning graph">
+        <div class="graph-stage">
+          <div class="graph-toolbar">
+            <div class="legend" aria-label="Node legend">
+              <span><i class="dot problem"></i>Problem</span>
+              <span><i class="dot loop"></i>PDCA loop</span>
+              <span><i class="dot benchmark"></i>Benchmark</span>
+              <span><i class="dot result"></i>Result</span>
+              <span><i class="dot lesson"></i>Lesson</span>
+            </div>
+            <input class="search" id="search" type="search" placeholder="Filter concepts" aria-label="Filter graph concepts">
+          </div>
+          <div class="map-intro" aria-label="Learning map lanes">
+            <div class="lane"><b>Why</b><span>Artifact tasks fail when the agent accepts plausible output as complete.</span></div>
+            <div class="lane"><b>Control loop</b><span>Plan, Do, Check, and Act keep blockers visible across cycles.</span></div>
+            <div class="lane"><b>Evidence</b><span>State files, tests, parsers, and evaluators make progress measurable.</span></div>
+            <div class="lane"><b>Outcome</b><span>The pilot shows better false-success control, but higher cost and uneven expert gains.</span></div>
+          </div>
+          <div class="thesis-strip">
+            <b>Core claim:</b> PDCA is useful when it keeps the agent attached to a measurable artifact contract. It is not a magic quality booster; it improves what the checks can see.
+          </div>
+          <div class="graph-wrap" id="graph">
+            <svg class="links" aria-hidden="true"></svg>
+          </div>
+        </div>
+
+        <aside class="side">
+          <section class="panel detail" aria-live="polite">
+            <div class="eyebrow" id="detailKind">Research thesis</div>
+            <h2 id="detailTitle">Artifact work needs evidence-gated completion</h2>
+            <p id="detailSummary">The project studies whether a PDCA control loop helps LLM agents keep pursuing the user's artifact contract instead of stopping after plausible text.</p>
+            <ul id="detailBullets">
+              <li>Completion is checked against files, tests, parsers, and external evaluators.</li>
+              <li>False success means the agent claims done while blocking gaps remain.</li>
+              <li>The main tradeoff is better control at much higher token cost.</li>
+            </ul>
+          </section>
+
+          <section class="panel path">
+            <div class="eyebrow">Cycle path</div>
+            <h2>How control flows</h2>
+            <div class="step-list">
+              <div class="step"><b>1</b><span><strong>Plan</strong> creates a narrow objective and success metric for the next artifact change.</span></div>
+              <div class="step"><b>2</b><span><strong>Do</strong> edits files, runs tools, generates artifacts, or repairs code in the workspace.</span></div>
+              <div class="step"><b>3</b><span><strong>Check</strong> records measured evidence from parsers, tests, or deterministic evaluation.</span></div>
+              <div class="step"><b>4</b><span><strong>Act</strong> completes, standardizes learning, adjusts the next cycle, or abandons the run.</span></div>
+            </div>
+          </section>
+
+          <section class="panel metrics">
+            <div class="eyebrow">Pilot snapshot</div>
+            <h2>What changed</h2>
+            <div class="metric-grid">
+              <div class="metric"><span class="num">3</span><span class="label">artifact task families</span></div>
+              <div class="metric"><span class="num">2</span><span class="label">models compared</span></div>
+              <div class="metric"><span class="num">0</span><span class="label">PDCA false-success cases in finance/database</span></div>
+              <div class="metric"><span class="num">98.5x</span><span class="label">largest observed token multiplier</span></div>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <section class="results" aria-label="Pilot result charts">
+        <div class="panel chart">
+          <h2>Combined Score Patterns</h2>
+          <p>PDCA helped most when the evaluator exposed concrete executable or parser-visible gaps.</p>
+          <div class="bars" aria-label="Combined scores">
+            <div class="bar-row"><span>Data 5.4 single</span><div class="track"><div class="fill" style="--value:95.2%;--color:var(--blue)"></div></div><b>0.952</b></div>
+            <div class="bar-row"><span>Data 5.4 PDCA</span><div class="track"><div class="fill" style="--value:96.5%;--color:var(--green)"></div></div><b>0.965</b></div>
+            <div class="bar-row"><span>Finance 5.4-mini single</span><div class="track"><div class="fill" style="--value:62.6%;--color:var(--blue)"></div></div><b>0.626</b></div>
+            <div class="bar-row"><span>Finance 5.4-mini PDCA</span><div class="track"><div class="fill" style="--value:73.1%;--color:var(--green)"></div></div><b>0.731</b></div>
+            <div class="bar-row"><span>Database 5.4-mini single</span><div class="track"><div class="fill" style="--value:36.7%;--color:var(--red)"></div></div><b>0.367</b></div>
+            <div class="bar-row"><span>Database 5.4-mini PDCA</span><div class="track"><div class="fill" style="--value:100%;--color:var(--green)"></div></div><b>1.000</b></div>
+          </div>
+        </div>
+
+        <div class="panel chart">
+          <h2>Finance Judge Dimensions</h2>
+          <p>The finance task shows the limit: artifact completeness can improve without guaranteeing stronger expert reasoning.</p>
+          <div class="radar-box">
+            <div class="radar">
+              <svg viewBox="0 0 220 220" role="img" aria-label="Simplified radar chart for finance judge dimensions">
+                <g fill="none" stroke="#d7dde2" stroke-width="1">
+                  <polygon points="110,22 194,83 162,182 58,182 26,83"></polygon>
+                  <polygon points="110,50 167,91 145,158 75,158 53,91"></polygon>
+                  <polygon points="110,78 140,100 128,134 92,134 80,100"></polygon>
+                  <line x1="110" y1="110" x2="110" y2="22"></line>
+                  <line x1="110" y1="110" x2="194" y2="83"></line>
+                  <line x1="110" y1="110" x2="162" y2="182"></line>
+                  <line x1="110" y1="110" x2="58" y2="182"></line>
+                  <line x1="110" y1="110" x2="26" y2="83"></line>
+                </g>
+                <polygon points="110,43 157,95 141,153 74,160 47,90" fill="rgba(47,93,154,0.18)" stroke="#2f5d9a" stroke-width="3"></polygon>
+                <polygon points="110,34 170,91 150,165 66,171 40,86" fill="rgba(47,125,99,0.20)" stroke="#2f7d63" stroke-width="3"></polygon>
+                <g fill="#172026" font-size="10" text-anchor="middle">
+                  <text x="110" y="15">Depth</text>
+                  <text x="205" y="82">Decision</text>
+                  <text x="174" y="200">CEO ready</text>
+                  <text x="46" y="200">Valuation</text>
+                  <text x="13" y="82">Capex risk</text>
+                </g>
+              </svg>
+            </div>
+            <div class="callouts">
+              <div class="callout"><b>Green:</b> PDCA can raise weaker-model finance quality by forcing repair cycles.</div>
+              <div class="callout"><b>Blue:</b> single-loop can still produce stronger prose or reasoning on some expert dimensions.</div>
+              <div class="callout"><b>Persistent gap:</b> valuation coherence needs explicit review criteria, not only document checks.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    Based on "Evidence-Gated PDCA Agents for Artifact Production: An Implementation and Pilot Evaluation." The graph summarizes the research narrative; numeric values are from the pilot table in the paper.
+  </footer>
+
+  <script>
+    const nodes = [
+      {
+        id: "artifact",
+        kind: "problem",
+        x: 2,
+        y: 5,
+        title: "Artifact contract",
+        short: "The user is not asking for a nice answer. They need a file that opens, runs, parses, or supports a decision.",
+        summary: "The research starts from artifact work: reports, DOCX memos, data files, migrations, charts, and small tools. For those tasks, saying 'done' is weaker than proving the produced artifact satisfies the contract.",
+        bullets: [
+          "The artifact must open, parse, run, or answer the user's decision need.",
+          "Validation belongs to the file and workspace, not only the final message.",
+          "The agent should keep unresolved requirements visible."
+        ]
+      },
+      {
+        id: "false-success",
+        kind: "problem",
+        x: 2,
+        y: 31,
+        title: "False success",
+        short: "The dangerous failure is a confident completion message while blocking gaps are still present.",
+        summary: "False success is the central failure mode: the agent declares completion even though deterministic checks or expert review still find blocking gaps.",
+        bullets: [
+          "A DOCX may mention a chart without embedding parser-visible media.",
+          "A migration CLI may compile but fail rollback or idempotency.",
+          "An incomplete run can be repaired; a false completion hides the repair target."
+        ]
+      },
+      {
+        id: "plan",
+        kind: "loop",
+        x: 26,
+        y: 5,
+        title: "Plan",
+        short: "Convert the remaining contract into a small next objective and a measurable success condition.",
+        summary: "Each cycle starts by turning the remaining goal into a small task list and measurable self-checks. This keeps the next action bounded.",
+        bullets: [
+          "Fresh per-cycle tasks reduce stale bookkeeping.",
+          "Success metrics point to files, tests, parsers, or evaluator outputs.",
+          "The cycle works on the next concrete blocker instead of rewriting everything."
+        ]
+      },
+      {
+        id: "do",
+        kind: "loop",
+        x: 26,
+        y: 25,
+        title: "Do",
+        short: "Change the workspace: edit source, generate the artifact, repair the document, or run the tool.",
+        summary: "The agent uses workspace tools to write code, generate documents, run scripts, or repair artifacts.",
+        bullets: [
+          "Binary artifacts must be produced by appropriate generators.",
+          "Shell tools support both artifact creation and verification.",
+          "The workspace remains the source of truth for produced outputs."
+        ]
+      },
+      {
+        id: "check",
+        kind: "loop",
+        x: 26,
+        y: 45,
+        title: "Check",
+        short: "Measure the result with parser output, tests, file inspection, or evaluator JSON before passing.",
+        summary: "The Check phase records actual measured values with evidence references. A check should pass only when backed by tool-visible output.",
+        bullets: [
+          "Evidence can come from parsers, tests, structured inspection, or evaluator JSON.",
+          "Self-checks record expected value, actual value, comparator, and pass/fail status.",
+          "This makes completion auditable after the run."
+        ]
+      },
+      {
+        id: "act",
+        kind: "loop",
+        x: 26,
+        y: 65,
+        title: "Act",
+        short: "Decide whether evidence supports completion or whether the next cycle needs a focused repair target.",
+        summary: "The outer Act loop reads cycle evidence and external evaluation, then decides whether the run is complete or needs another focused cycle.",
+        bullets: [
+          "Act does not mutate the user artifact.",
+          "It writes the decision and next-cycle steering instruction.",
+          "External blockers become explicit write/verify targets."
+        ]
+      },
+      {
+        id: "state",
+        kind: "loop",
+        x: 50,
+        y: 5,
+        title: "Disk-backed state",
+        short: "Session memory, cycle files, task lists, self-checks, logs, and Act decisions make progress inspectable.",
+        summary: "Each run stores session memory, cycle memory, tasks, self-checks, Act decisions, message journals, logs, usage, and evaluations.",
+        bullets: [
+          "Partial progress remains inspectable after failure.",
+          "Session memory carries durable context across cycles.",
+          "Cycle files capture only current obligations."
+        ]
+      },
+      {
+        id: "bench",
+        kind: "benchmark",
+        x: 50,
+        y: 31,
+        title: "PDCA-ArtifactBench",
+        short: "The benchmark asks agents to produce real artifacts and scores validity, quality, expertise, gaps, and false success.",
+        summary: "The benchmark scaffold scores validity, quality, expertise, blocking gaps, false-success status, and token usage.",
+        bullets: [
+          "Data reporting: CSV summary plus Markdown report.",
+          "Finance PDF memo: source-grounded CEO-facing DOCX investment memo.",
+          "Database migration: runnable SQLite migration CLI with functional tests."
+        ]
+      },
+      {
+        id: "deterministic",
+        kind: "benchmark",
+        x: 50,
+        y: 57,
+        title: "Deterministic checks",
+        short: "Executable and parser-visible checks turn vague failure into concrete repair targets for the next cycle.",
+        summary: "PDCA was strongest when success could be observed directly by deterministic or executable checks.",
+        bullets: [
+          "Database tests exposed concrete CLI, rollback, idempotency, and data preservation failures.",
+          "DOCX checks exposed missing tables, media, or numeric claims.",
+          "Visible blockers give the next cycle a precise target."
+        ]
+      },
+      {
+        id: "results",
+        kind: "result",
+        x: 74,
+        y: 5,
+        title: "Pilot results",
+        short: "The pilot is mixed: PDCA improves blocker repair and false-success control, but does not always improve expert judgment.",
+        summary: "The pilot did not prove PDCA is universally better. It showed a narrower tradeoff: stronger evidence-gated completion reliability at much higher token cost.",
+        bullets: [
+          "Data task was near ceiling for both methods.",
+          "Database task improved from partial single-loop performance to perfect PDCA deterministic scores.",
+          "Finance task improved gaps and mini-model judge scores, but not every expert-judge dimension."
+        ]
+      },
+      {
+        id: "cost",
+        kind: "result",
+        x: 74,
+        y: 31,
+        title: "Cost and time",
+        short: "The control loop repeats prompts, checks, memory reads, and repairs. Reliability pressure came with much higher token use.",
+        summary: "PDCA repeated planning, checking, memory reads, evaluation digestion, and repair cycles. That extra work produced control pressure but raised cost.",
+        bullets: [
+          "Observed token multiplier ranged from about 7.6x to 98.5x.",
+          "Long finance runs exposed timeout sensitivity.",
+          "Future work should reduce redundant cycles and repeated rewrites."
+        ]
+      },
+      {
+        id: "lesson",
+        kind: "lesson",
+        x: 74,
+        y: 57,
+        title: "Main lesson",
+        short: "The loop can keep pursuing measured blockers, but it only optimizes what the checks and review criteria make visible.",
+        summary: "The key conclusion is not that PDCA always beats a single loop. PDCA improves persistence under measured blockers, but expert-quality gains depend on operationalizing the expert objective.",
+        bullets: [
+          "For code, data, migrations, and structured documents, external checks are a strong fit.",
+          "For expert judgment tasks, the review standard must be translated into concrete criteria.",
+          "Valuation coherence remained hard because it needs a reasoning bridge, not just visible artifacts."
+        ]
+      }
+    ];
+
+    const edges = [
+      ["artifact", "false-success"],
+      ["false-success", "plan"],
+      ["plan", "do"],
+      ["do", "check"],
+      ["check", "act"],
+      ["act", "plan"],
+      ["act", "state"],
+      ["state", "bench"],
+      ["bench", "deterministic"],
+      ["deterministic", "results"],
+      ["results", "cost"],
+      ["cost", "lesson"]
+    ];
+
+    const graph = document.getElementById("graph");
+    const svg = graph.querySelector("svg");
+    const detailKind = document.getElementById("detailKind");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailSummary = document.getElementById("detailSummary");
+    const detailBullets = document.getElementById("detailBullets");
+    const search = document.getElementById("search");
+    const tabs = document.querySelectorAll(".mode-tabs button");
+    let activeId = "artifact";
+    let filter = "all";
+
+    function renderNodes() {
+      nodes.forEach((node) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "node";
+        button.dataset.id = node.id;
+        button.dataset.kind = node.kind;
+        button.style.left = node.x + "%";
+        button.style.top = node.y + "%";
+        button.innerHTML = `<small>${node.kind}</small><strong>${node.title}</strong><p>${node.short}</p>`;
+        button.addEventListener("click", () => setActive(node.id));
+        graph.appendChild(button);
+      });
+    }
+
+    function nodeCenter(id) {
+      const el = graph.querySelector(`[data-id="${id}"]`);
+      const wrap = graph.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        x: box.left - wrap.left + box.width / 2,
+        y: box.top - wrap.top + box.height / 2
+      };
+    }
+
+    function renderLinks() {
+      svg.replaceChildren();
+      const wrap = graph.getBoundingClientRect();
+      svg.setAttribute("viewBox", `0 0 ${wrap.width} ${wrap.height}`);
+      edges.forEach(([from, to]) => {
+        const start = nodeCenter(from);
+        const end = nodeCenter(to);
+        const dx = Math.max(36, Math.abs(end.x - start.x) * 0.26);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.dataset.from = from;
+        path.dataset.to = to;
+        path.setAttribute("class", "link");
+        path.setAttribute("d", `M ${start.x} ${start.y} C ${start.x + dx} ${start.y}, ${end.x - dx} ${end.y}, ${end.x} ${end.y}`);
+        svg.appendChild(path);
+      });
+      updateVisibility();
+    }
+
+    function setActive(id) {
+      activeId = id;
+      const node = nodes.find((item) => item.id === id);
+      detailKind.textContent = node.kind;
+      detailTitle.textContent = node.title;
+      detailSummary.textContent = node.summary;
+      detailBullets.replaceChildren(...node.bullets.map((text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        return li;
+      }));
+      updateVisibility();
+    }
+
+    function isConnected(id) {
+      if (id === activeId) return true;
+      return edges.some(([from, to]) => (from === activeId && to === id) || (to === activeId && from === id));
+    }
+
+    function matchesSearch(node) {
+      const q = search.value.trim().toLowerCase();
+      if (!q) return true;
+      return [node.title, node.short, node.summary, node.kind].join(" ").toLowerCase().includes(q);
+    }
+
+    function updateVisibility() {
+      const visibleIds = new Set();
+      document.querySelectorAll(".node").forEach((el) => {
+        const node = nodes.find((item) => item.id === el.dataset.id);
+        const filterMatch = filter === "all" || node.kind === filter;
+        const searchMatch = matchesSearch(node);
+        const visible = filterMatch && searchMatch;
+        el.hidden = !visible;
+        if (visible) visibleIds.add(node.id);
+        el.classList.toggle("active", node.id === activeId);
+        el.classList.toggle("dim", visible && !isConnected(node.id));
+      });
+
+      svg.querySelectorAll(".link").forEach((path) => {
+        const from = path.dataset.from;
+        const to = path.dataset.to;
+        const visible = visibleIds.has(from) && visibleIds.has(to);
+        path.style.display = visible ? "" : "none";
+        path.classList.toggle("active", from === activeId || to === activeId);
+      });
+    }
+
+    tabs.forEach((button) => {
+      button.addEventListener("click", () => {
+        filter = button.dataset.filter;
+        tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab === button)));
+        updateVisibility();
+      });
+    });
+
+    search.addEventListener("input", updateVisibility);
+
+    renderNodes();
+    requestAnimationFrame(() => {
+      renderLinks();
+      setActive(activeId);
+    });
+    window.addEventListener("resize", () => requestAnimationFrame(renderLinks));
+  </script>
+</body>
+</html>
