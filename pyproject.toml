@@ -1,0 +1,18 @@
+[project]
+name = "pdca-agent"
+version = "0.1.0"
+description = "PDCA-cycle LLM agent over OpenAI tool calling"
+requires-python = ">=3.9"
+dependencies = ["openai>=1.40", "streamlit>=1.36"]
+
+[project.scripts]
+pdca = "pdca_agent.__main__:main"
+pdca-repl = "pdca_agent.repl:main"
+pdca-web = "pdca_agent.web:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pdca_agent*"]

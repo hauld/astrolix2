@@ -1,0 +1,16 @@
+{
+  "task_id": "data_report_001",
+  "family": "data",
+  "pass_threshold": 0.8,
+  "expected_artifacts": ["sales_report.md", "sales_summary.csv"],
+  "quality_checks": [
+    "csv_parses",
+    "required_columns_present",
+    "report_contains_chart_or_table"
+  ],
+  "expertise_checks": [
+    "trend_interpretation_present",
+    "outlier_explained",
+    "recommendation_actionable"
+  ]
+}

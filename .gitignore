@@ -1,0 +1,26 @@
+# Ignore everything
+*
+
+# Except
+!pdca_agent/
+!pdca_agent/**
+!benchmarks/
+!benchmarks/**
+!tests/
+!tests/**
+!requirements.txt
+!pyproject.toml
+!.gitignore
+
+# Still ignore Python cache/build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.env
+.venv
+.DS_Store

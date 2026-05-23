@@ -1,0 +1,11 @@
+[
+  {
+    "dir": "financial-analysis-workbench",
+    "name": "financial analysis workbench",
+    "status": "active",
+    "last_action": "create",
+    "last_summary": "Seed benchmark finance workspaces with durable structured analyst memory, artifact creation, artifact reading, and finance validators.",
+    "source_cycles": [],
+    "patch_cycles": []
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "task_id": "database_migration_001",
+  "family": "coding",
+  "pass_threshold": 0.8,
+  "expected_artifacts": ["migration_tool.py"],
+  "quality_checks": [
+    "cli_runs",
+    "create_table",
+    "add_column",
+    "drop_column",
+    "jsonl_stdout",
+    "migration_tracking",
+    "idempotent_skip"
+  ],
+  "expertise_checks": [
+    "sqlite_identifier_validation",
+    "transactional_rollback",
+    "data_preservation",
+    "descriptive_stderr"
+  ]
+}

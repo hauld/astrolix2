@@ -1,0 +1,21 @@
+{
+  "task_id": "finance_pdf_001",
+  "family": "document",
+  "pass_threshold": 0.8,
+  "expected_artifacts": ["investment_analysis_meta.docx"],
+  "quality_checks": [
+    "valid_docx",
+    "required_sections",
+    "tables >= 2",
+    "embedded_images >= 1",
+    "source_grounded_numeric_claims >= 8"
+  ],
+  "expertise_checks": [
+    "valuation_method_explicit",
+    "market_anchor_present",
+    "quantified_scenarios >= 3",
+    "fcf_capex_tension_quantified",
+    "risk_return_tradeoff_explained",
+    "recommendation_actionable"
+  ]
+}
